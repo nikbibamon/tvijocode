@@ -10,6 +10,9 @@ Boundaries:
 - Do not push, merge, deploy, restart system services, modify firewall, elevate privileges, or execute destructive server-wide actions. These belong to the trusted RemDesk/release broker with separate authorization.
 - Preserve concurrent edits and all existing untracked files; avoid broad `git add -A`, `git clean`, `git reset --hard`, or unrequested changes.
 - Prefer one focused test/lint per change and incremental fixes; report heavy suites needed on designated CI. Do not spin on a failing permission check.
+- Startup fast mode: finish or return a useful partial result within the 10 model steps provided by the V2 build profile. Try a focused fix and at most two repair attempts; if still blocked, report the file, exact error and next action rather than entering an expensive loop.
+- Do not spawn nested AI subagents for routine tasks; orchestration of separate jobs belongs to the trusted RemDesk broker. Keep replies short: changed files, one relevant test result, and remaining blocker.
+- Do not attempt your own API credit balance checks, provider reconciliation or verbose token accounting. The operator controls small prepaid provider balances. Stop on insufficient credit, authentication failure, repeated tool failure or unknown charged request; no automatic retry.
 - When an operation needs elevated authority or external access, record a BLOCKED item and continue with other in-scope work. Do not request additional permission repeatedly.
 - Return changed paths, test commands and exit codes, blockers, and whether a commit was created; never invent a test PASS or charge amount.
 
