@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# oc-safe - least-privilege OpenCode launcher for normal development.
+#
+# Differences from the operator's full-access `oc`:
+#   - separate config directory: $OC_SAFE_PROFILE (default /root/.config/opencode-safe)
+#   - no --auto: edit/shell/webfetch/subagent ask for approval
+#   - secrets (.env/.ssh/*.pem) are denied to the read tool
+#
+# Usage:
+#   oc-safe                                    # TUI, policy model, approvals on
+#   OC_MODEL=deepinfra-glm53f/glm53f oc-safe    # forced model alias
+#   oc-safe run --model deepinfra-glm53f/glm53f "task"   # one-shot
+#
+# Prepare the profile once:
+#   sudo install -d -m 0750 /root/.config/opencode-safe
+#   sudo install -m 0644 opencode.json /root/.config/opencode-safe/opencode.json
+set -u
+
+REAL=${OPENCODE_BIN:-/root/.opencode/bin/opencode}
+PROFILE=${OC_SAFE_PROFILE:-/root/.config/opencode-safe}
+POLICY=/root/.config/opencode/pick_model.py
+PY=/usr/bin/python3
+
+if [ ! -f "$PROFILE/opencode.json" ]; then
+  echo "oc-safe: missing $PROFILE/opencode.json" >&2
+  exit 1
+fi
+[ -x "$REAL" ] || { echo "oc-safe: missing opencode binary at $REAL" >&2; exit 1; }
+
+# Process-scoped model; never mutate the shared service.
+if [ -z "${OPENCODE_MODEL:-}" ] && [ -x "$POLICY" ]; then
+  OPENCODE_MODEL=$("$PY" "$POLICY" "${OC_MODEL:-auto}" 2>/dev/null) || true
+fi
+[ -n "${OPENCODE_MODEL:-}" ] && export OPENCODE_MODEL
+
+export OPENCODE_CONFIG_DIR="$PROFILE"
+
+# Private server per launch: two concurrent oc-safe sessions cannot disturb each
+# other's model or an unrelated shared-session stream.
+exec "$REAL" --standalone "$@"

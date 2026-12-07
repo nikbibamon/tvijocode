@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# oc-process-scoped - proposed replacement for /usr/local/bin/oc.
+#
+# Fix for the P0 concurrency finding: the interactive path must NOT call
+# `opencode service set env` / `opencode service restart` on the shared server.
+# It launches a private server with --standalone and a process-scoped
+# OPENCODE_MODEL, so two sessions can use different models concurrently and an
+# in-flight turn in another session is never interrupted.
+#
+# One-shot `run` keeps using the shared server with an explicit --model; that is
+# process-scoped too and does not change any default.
+set -u
+
+REAL=/root/.opencode/bin/opencode
+POLICY=/root/.config/opencode/pick_model.py
+PY=/usr/bin/python3
+
+die() { echo "oc: $*" >&2; exit 1; }
+[ -x "$REAL" ] || die "opencode binary missing: $REAL"
+[ -f "$POLICY" ] || die "policy script missing: $POLICY"
+
+args=("$@")
+model=""
+first="${args[0]:-}"
+
+case "$first" in
+  models|auth|service|debug|session|api|mcp|plugin|upgrade|update|uninstall|stats|serve|acp|machine|pair|reload|--version|-v|--help|-h|--completions|--wizard)
+    exec "$REAL" "${args[@]}"
+    ;;
+esac
+
+case "$first" in
+  auto|ds41f|glm53f|official|ds41f-official|or|ds41f-or|orf|ds41f-or-floor)
+    model=$("$PY" "$POLICY" "$first") || die "model policy failed"
+    args=("${args[@]:1}")
+    ;;
+esac
+
+if [ -z "$model" ]; then
+  model=$("$PY" "$POLICY" "${OC_MODEL:-auto}") || die "model policy failed"
+fi
+[ -n "$model" ] || die "model policy returned an empty selector"
+
+has_model=0
+for a in "${args[@]:0}"; do
+  case "$a" in --model|-m|--model=*) has_model=1 ;; esac
+done
+
+if [ "${args[0]:-}" = "run" ]; then
+  if [ "$has_model" -eq 1 ]; then
+    exec "$REAL" run --auto "${args[@]:1}"
+  fi
+  exec "$REAL" run --model "$model" --auto "${args[@]:1}"
+fi
+
+if [ "${args[0]:-}" = "mini" ]; then
+  if [ "$has_model" -eq 1 ]; then
+    exec "$REAL" mini "${args[@]:1}"
+  fi
+  exec "$REAL" mini --model "$model" "${args[@]:1}"
+fi
+
+# Interactive TUI: private server, process-scoped model, no shared restart.
+export OPENCODE_MODEL="$model"
+exec "$REAL" --standalone --auto "${args[@]}"
