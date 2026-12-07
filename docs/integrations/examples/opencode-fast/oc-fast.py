@@ -134,6 +134,10 @@ def task_prompt(ns: argparse.Namespace, project: Path) -> str:
         abort("one of --task or --task-file is required")
     if ns.task_file:
         box = project / ".ocfast" / "inbox"
+        if (box.is_symlink() or not box.is_dir() or
+                box.stat().st_uid != os.geteuid() or
+                not box.resolve(strict=True).is_relative_to(project.resolve(strict=True))):
+            abort("private inbox must be a real user-owned directory in the project")
         f = Path(ns.task_file)
         if not f.is_absolute():
             f = box / f
@@ -183,7 +187,11 @@ def main(argv: list[str] | None = None) -> int:
     if ns.command == "tui":
         return subprocess.call(args, cwd=project, env=child_env)
     job_id = str(uuid.uuid4())
-    output = private_dir(project / ".ocfast" / "runs")
+    state_dir = project / ".ocfast"
+    if state_dir.is_symlink():
+        abort("refusing symlink state directory")
+    private_dir(state_dir)
+    output = private_dir(state_dir / "runs")
     stdout_file = output / (job_id + ".stdout")
     stderr_file = output / (job_id + ".stderr")
     started = dt.datetime.now(dt.timezone.utc).isoformat()
