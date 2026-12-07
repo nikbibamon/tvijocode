@@ -86,6 +86,11 @@
   "policies": [
     {
       "action": "tool.use",
+      "resource": "question:*",
+      "effect": "deny"
+    },
+    {
+      "action": "tool.use",
       "resource": "external_directory:*",
       "effect": "deny"
     },
