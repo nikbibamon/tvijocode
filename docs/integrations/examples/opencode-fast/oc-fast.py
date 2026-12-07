@@ -31,6 +31,8 @@ MODELS = {
     "orf": "openrouter/ds41f-or-floor",
 }
 MAX_PROMPT_BYTES = 16_384
+RETAIN_STDOUT_BYTES = 8_192
+RETAIN_STDERR_BYTES = 4_096
 
 
 def abort(msg: str) -> None:
@@ -112,6 +114,21 @@ def write_receipt(directory: Path, data: dict) -> Path:
     return target
 
 
+
+def trim_log(stream, limit: int) -> None:
+    """Keep a small tail of the private local log; no verbose tracing by default."""
+    stream.flush()
+    size = stream.seek(0, os.SEEK_END)
+    if size <= limit:
+        return
+    stream.seek(size - limit)
+    tail = stream.read(limit)
+    stream.seek(0)
+    stream.write(tail)
+    stream.truncate(limit)
+    stream.flush()
+
+
 def parse_args(argv: list[str]) -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Non-root autonomous OpenCode in a dedicated Git worktree")
     p.add_argument("project", help="Git worktree slug inside approved OCFAST_WORKTREE_ROOT")
@@ -120,7 +137,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
                    choices=["auto", *MODELS])
     p.add_argument("--task", help="Task text for one-shot run (never include credentials)")
     p.add_argument("--task-file", help="Private text file under the project .ocfast/inbox")
-    p.add_argument("--max-seconds", type=int, default=600)
+    p.add_argument("--max-seconds", type=int, default=300)
     p.add_argument("--dry-run", action="store_true", help="Validate model/project without inference")
     return p.parse_args(argv)
 
@@ -205,7 +222,7 @@ def main(argv: list[str] | None = None) -> int:
     started = dt.datetime.now(dt.timezone.utc).isoformat()
     t0 = time.monotonic()
     timed_out = False
-    with open(stdout_file, "xb") as out, open(stderr_file, "xb") as err:
+    with open(stdout_file, "xb+") as out, open(stderr_file, "xb+") as err:
         os.fchmod(out.fileno(), 0o600)
         os.fchmod(err.fileno(), 0o600)
         proc = subprocess.Popen(args, cwd=project, env=child_env,
@@ -221,6 +238,10 @@ def main(argv: list[str] | None = None) -> int:
                 os.killpg(proc.pid, signal.SIGKILL)
                 proc.wait()
             code = 124
+        # Keep only a bounded tail of local debug output after the task.
+        # This is not a disk cap while a subprocess is running.
+        trim_log(out, RETAIN_STDOUT_BYTES)
+        trim_log(err, RETAIN_STDERR_BYTES)
     elapsed = round(time.monotonic() - t0, 2)
     receipt = {
         "schema_version": 1, "job_id": job_id, "project": ns.project,
