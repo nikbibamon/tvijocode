@@ -184,13 +184,21 @@ def main(argv: list[str] | None = None) -> int:
             "root_execution": False, "task_bytes": len(prompt.encode("utf-8")),
         }, sort_keys=True))
         return 0
-    if ns.command == "tui":
-        return subprocess.call(args, cwd=project, env=child_env)
-    job_id = str(uuid.uuid4())
+    # Keep routine build/test caches and tmp files in the ocdev worktree to
+    # avoid host-level permission errors or writing outside the project.
     state_dir = project / ".ocfast"
     if state_dir.is_symlink():
         abort("refusing symlink state directory")
     private_dir(state_dir)
+    cache_dir = private_dir(state_dir / "cache")
+    tmp_dir = private_dir(state_dir / "tmp")
+    child_env["XDG_CACHE_HOME"] = str(cache_dir)
+    child_env["TMPDIR"] = str(tmp_dir)
+    child_env["npm_config_cache"] = str(private_dir(cache_dir / "npm"))
+    child_env["PIP_CACHE_DIR"] = str(private_dir(cache_dir / "pip"))
+    if ns.command == "tui":
+        return subprocess.call(args, cwd=project, env=child_env)
+    job_id = str(uuid.uuid4())
     output = private_dir(state_dir / "runs")
     stdout_file = output / (job_id + ".stdout")
     stderr_file = output / (job_id + ".stderr")
