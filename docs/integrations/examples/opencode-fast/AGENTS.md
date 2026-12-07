@@ -17,3 +17,19 @@ Boundaries:
 - Return changed paths, test commands and exit codes, blockers, and whether a commit was created; never invent a test PASS or charge amount.
 
 This is an engineering worker, not an unrestricted system administrator. Git PR merge and production release remain separate, reviewed operations.
+
+## Tool-result verification (mandatory)
+
+1. Trust only the raw `== rc=N` line written by the runner. A pipeline's exit code
+   is the last command's (`tail`, `grep`), not pytest's: use `set -o pipefail` or
+   write output to a file, then tail it. Never report PASS from a masked `rc=0`.
+2. Prove PASS from the artifact: read the summary line (`N failed, M passed`).
+   "No visible errors" and a zero exit code are not enough.
+3. On niko2 use `/opt/aios-ci/.venv/bin/python` (or `python3`), and pass a SHA or
+   `main` as the ref. `origin/main` is not a fetchable ref there.
+4. Never use `sleep N; tail` as the only check. Confirm whether the process is
+   still running and read the log the runner actually wrote (`niko2:/srv/git/logs/...`).
+5. Two failed repair attempts on the same error: stop and return BLOCKED with the
+   exact command, exit code, log path and next action. Never bypass a money-path or
+   security guard (`dshrem_supervisor_money_bytes_changed` included) — move the
+   change out of the guarded file or report BLOCKED.
