@@ -11,6 +11,17 @@ This document describes a **future bounded RemDesk executor**, not a currently a
 5. ChatGPT uses `opencode.task.status` / `opencode.task.result` to inspect outcome and Git diff. An independently scoped Git publisher may create a **reviewable PR**, but does not merge, release, or deploy without the owner's explicit grant.
 6. Operator can cancel the task; stopping one worker must never restart the shared root OpenCode service.
 
+## Startup simplification — owner only, no new billing system
+
+**Immediate MVP:** one owner account, one approved repository/worktree, one running task per project, three tools (submit/status/result), and one short receipt. Reuse existing RemDesk owner authorization and audited queue; **do not** build multi-tenant customer onboarding, invoicing, token-accounting dashboards or a new payments database now.
+
+- The operator preloads only roughly $2–$6 on each experiment provider where possible, and disables auto-top-up. If the provider supports per-key caps, use them. **Provider caps may be exceeded by in-flight calls**; no guarantee of exactly $6 maximum.
+- The broker does NOT perform per-step balance/usage polling. It records the chosen provider/model before dispatch and returns UNKNOWN for cost unless the provider supplies a trustworthy receipt. Owner may inspect balances manually later.
+- Default job: up to 10 OpenCode build steps, up to 300 seconds wall time, no internal subagents, one active job per project. If it fails, give one succinct error and stop; no silent multi-provider retries or runaway loops.
+- Log only one private small receipt plus bounded final output/error tails (8 KiB stdout, 4 KiB stderr). No verbose tracing of every token or shell command. Keep existing RemDesk security audit minimal and intact.
+- Routine coding/read/edit/focused tests inside an `ocdev`-owned disposable worktree are automatic, with no repetitive user prompts. The trusted boundary for root commands, credential access and production deployment is unchanged.
+- Use current authenticated owner-only connector; postpone other-customer roles, plans, billing UI, marketing metrics and extensive multi-tenant quotas until paid demand exists. Reuse a persistent job ID and idempotency check, however, so a repeated ChatGPT message cannot silently start a second expensive task.
+
 ## Scoped API, no arbitrary shell
 
 Proposed input example (illustrative only):
