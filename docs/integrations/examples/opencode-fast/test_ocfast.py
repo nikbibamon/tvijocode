@@ -99,6 +99,10 @@ class OCFASTTests(unittest.TestCase):
         out_file = receipt.parent / data["stdout_file"]
         self.assertEqual(out_file.read_text(), "FAKE_PASS\n")
         self.assertEqual(stat.S_IMODE(out_file.stat().st_mode), 0o600)
+        self.assertEqual(stat.S_IMODE((self.project / ".ocfast" / "cache").stat().st_mode), 0o700)
+        self.assertEqual(stat.S_IMODE((self.project / ".ocfast" / "tmp").stat().st_mode), 0o700)
+        self.assertTrue((self.project / ".ocfast" / "cache" / "npm").is_dir())
+        self.assertTrue((self.project / ".ocfast" / "cache" / "pip").is_dir())
 
     @unittest.skipIf(os.geteuid() == 0, "non-root CI required for executable smoke")
     def test_missing_project_config_cannot_run(self):
