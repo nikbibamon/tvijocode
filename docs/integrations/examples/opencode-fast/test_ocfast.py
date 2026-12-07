@@ -111,6 +111,15 @@ class OCFASTTests(unittest.TestCase):
             self.run_local(["example-project", "run", "--model", "ds41f",
                             "--task", "test", "--dry-run"])
 
+    def test_short_debug_logs_cap_retained_bytes(self):
+        temp = Path(self.tmp.name) / "big-local-log"
+        with open(temp, "xb+") as stream:
+            stream.write(b"A" * 22000 + b"TAIL")
+            ocfast.trim_log(stream, 8192)
+        content = temp.read_bytes()
+        self.assertEqual(len(content), 8192)
+        self.assertTrue(content.endswith(b"TAIL"))
+
     def test_permission_profile_allows_local_work_and_denies_escape(self):
         profile = json.loads(Path(__file__).with_name("autonomous-permissions.fragment.json").read_text())
         rules = profile["permissions"]
@@ -118,6 +127,9 @@ class OCFASTTests(unittest.TestCase):
         self.assertIn({"action": "shell", "resource": "*", "effect": "allow"}, rules)
         self.assertIn({"action": "external_directory", "resource": "*", "effect": "deny"}, rules)
         self.assertEqual(profile["model"], "{env:OPENCODE_MODEL}")
+        self.assertEqual(profile["agents"]["build"]["steps"], 10)
+        self.assertIn({"action": "subagent", "resource": "*",
+                       "effect": "deny"}, rules)
         policies = profile["policies"]
         self.assertIn({"action": "tool.use", "resource": "question:*",
                        "effect": "deny"}, policies)
