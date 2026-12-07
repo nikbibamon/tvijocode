@@ -65,7 +65,7 @@
     {
       "action": "subagent",
       "resource": "*",
-      "effect": "allow"
+      "effect": "deny"
     },
     {
       "action": "webfetch",
@@ -164,5 +164,10 @@
       "resource": "shell:reboot *",
       "effect": "deny"
     }
-  ]
+  ],
+  "agents": {
+    "build": {
+      "steps": 10
+    }
+  }
 }
