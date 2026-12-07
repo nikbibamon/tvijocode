@@ -1,0 +1,115 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "{env:OPENCODE_MODEL}",
+  "default_agent": "build",
+  "update": "disable",
+  "logLevel": "warn",
+  "permissions": [
+    { "action": "external_directory", "resource": "*", "effect": "deny" },
+    { "action": "read", "resource": "*", "effect": "allow" },
+    { "action": "read", "resource": "*.env", "effect": "deny" },
+    { "action": "read", "resource": "*.env.*", "effect": "deny" },
+    { "action": "read", "resource": "*.pem", "effect": "deny" },
+    { "action": "read", "resource": "*/.ssh/*", "effect": "deny" },
+    { "action": "read", "resource": "*/.aws/*", "effect": "deny" },
+    { "action": "edit", "resource": "*", "effect": "allow" },
+    { "action": "edit", "resource": "*.env", "effect": "deny" },
+    { "action": "edit", "resource": "*.env.*", "effect": "deny" },
+    { "action": "edit", "resource": "*.pem", "effect": "deny" },
+    { "action": "shell", "resource": "*", "effect": "allow" },
+    { "action": "subagent", "resource": "*", "effect": "deny" },
+    { "action": "webfetch", "resource": "*", "effect": "allow" },
+    { "action": "websearch", "resource": "*", "effect": "allow" },
+    { "action": "question", "resource": "*", "effect": "deny" }
+  ],
+  "policies": [
+    { "action": "tool.use", "resource": "question:*", "effect": "deny" },
+    { "action": "tool.use", "resource": "external_directory:*", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*.env", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*.env.*", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*/.ssh/*", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*/.aws/*", "effect": "deny" },
+    { "action": "tool.use", "resource": "edit:*.env", "effect": "deny" },
+    { "action": "tool.use", "resource": "edit:*.env.*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:git push *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:git reset --hard *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:git clean *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:sudo *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:su *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:systemctl *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:shutdown *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:reboot *", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:make deploy*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:scripts/restart_portal.sh*", "effect": "deny" }
+  ],
+  "agents": {
+    "build": {
+      "steps": 10
+    }
+  },
+  "providers": {
+    "deepinfra-glm53f": {
+      "name": "DeepInfra - GLM 5.3 Flash (BYOK)",
+      "env": ["DEEPINFRA_API_KEY_GLM53FLASH"],
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": { "baseURL": "https://api.deepinfra.com/v1/openai" },
+      "models": {
+        "glm53f": {
+          "modelID": "zai-org/GLM-5.3-Flash",
+          "name": "GLM 5.3 Flash (DeepInfra)",
+          "limit": { "context": 1048576, "output": 131072 },
+          "tool_call": true,
+          "reasoning": true
+        }
+      }
+    },
+    "deepinfra-ds41f": {
+      "name": "DeepInfra - DeepSeek V4.1 Flash 1017 (BYOK)",
+      "env": ["DEEPINFRA_API_KEY_DEEPSEEK_V40731"],
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": { "baseURL": "https://api.deepinfra.com/v1/openai" },
+      "models": {
+        "ds41f": {
+          "modelID": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+          "name": "DeepSeek V4.1 Flash 1017 (DeepInfra)",
+          "limit": { "context": 1048576, "output": 384000 },
+          "tool_call": true,
+          "reasoning": true
+        }
+      }
+    },
+    "deepseek-official": {
+      "name": "DeepSeek API - V4.1 Flash (official, peak/off-peak)",
+      "env": ["DEEPSEEK_API_KEY_1017"],
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": { "baseURL": "https://api.deepseek.com/v1" },
+      "models": {
+        "ds41f-official": {
+          "modelID": "deepseek-flash",
+          "name": "DeepSeek V4.1 Flash (official API)",
+          "limit": { "context": 1048576, "output": 384000 },
+          "tool_call": true,
+          "reasoning": true
+        }
+      }
+    },
+    "openrouter": {
+      "models": {
+        "ds41f-or": {
+          "modelID": "deepseek/deepseek-v4.1-flash-1017",
+          "name": "DeepSeek V4.1 Flash 1017 (OpenRouter balanced)",
+          "limit": { "context": 1048576, "output": 384000 },
+          "tool_call": true,
+          "reasoning": true
+        },
+        "ds41f-or-floor": {
+          "modelID": "deepseek/deepseek-v4.1-flash-1017:floor",
+          "name": "DeepSeek V4.1 Flash 1017 (OpenRouter cheapest first)",
+          "limit": { "context": 1048576, "output": 384000 },
+          "tool_call": true,
+          "reasoning": true
+        }
+      }
+    }
+  }
+}
