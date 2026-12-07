@@ -115,6 +115,8 @@ class OCFASTTests(unittest.TestCase):
         self.assertIn({"action": "external_directory", "resource": "*", "effect": "deny"}, rules)
         self.assertEqual(profile["model"], "{env:OPENCODE_MODEL}")
         policies = profile["policies"]
+        self.assertIn({"action": "tool.use", "resource": "question:*",
+                       "effect": "deny"}, policies)
         self.assertIn({"action": "tool.use", "resource": "external_directory:*",
                        "effect": "deny"}, policies)
 
