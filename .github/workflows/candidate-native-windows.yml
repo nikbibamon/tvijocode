@@ -34,6 +34,7 @@ env:
   # check_tags.sh compares against the latest release and aborts when it is not
   # a VS Code version (ours can be ext-*). "no" = always build, skip asset dedup.
   SHOULD_DEPLOY: "no"
+  PYTHONUTF8: '1'
   VSCODE_ARCH: x64
   VSCODE_QUALITY: stable
   # Existing releases and failed draft artifacts are retained for reconciliation.
