@@ -13,7 +13,10 @@ version = os.environ['RELEASE_VERSION']
 artifact = Path('assets') / ('TvijoCode-win32-x64-' + version + '.zip')
 assert artifact.is_file(), 'Expected exact portable ZIP'
 artifact_sha_before=hashlib.sha256(artifact.read_bytes()).hexdigest()
-lock = next(x for x in json.loads(Path('tvijo/extensions.lock.json').read_text()) if x['id'] == 'tvijo.tvijo-dshrem')
+lock_path = Path('tvijo/extensions.lock.json')
+if os.environ.get('SHOULD_DEPLOY') == 'no' and os.environ.get('TVIJO_CANDIDATE_LOCK'):
+    lock_path = Path(os.environ['TVIJO_CANDIDATE_LOCK'])
+lock = next(x for x in json.loads(lock_path.read_text()) if x['id'] == 'tvijo.tvijo-dshrem')
 work = Path(tempfile.mkdtemp(prefix='tvijo-exe-smoke-', dir=os.environ['RUNNER_TEMP']))
 with Path(os.environ['GITHUB_ENV']).open('a') as f:
     f.write('TVIJO_ZIP_SMOKE_WORK=' + str(work) + '\n')
@@ -51,6 +54,7 @@ exports.run=async()=>{
   assert.equal(ext.packageJSON.version,process.env.TVIJO_EXPECTED_EXTENSION);await ext.activate();assert.equal(ext.isActive,true);
   const commands=await vscode.commands.getCommands(true);assert.ok(commands.includes('tvijo.openLearningGuide'));
   await vscode.commands.executeCommand('tvijo.openLearningGuide');
+  for (const id of ['tvijo.serverSessions', 'tvijo.remdeskInbox']) assert.ok(commands.includes(id), id);
   let guide=false;for(let i=0;i<30&&!guide;i++){guide=vscode.window.tabGroups.all.flatMap(g=>g.tabs).some(t=>t.input instanceof vscode.TabInputWebview&&['Tvijo · Learning guide','Tvijo · Учебник'].includes(t.label));if(!guide)await new Promise(r=>setTimeout(r,100));}
   assert.ok(guide,'offline guide opened');
   const root=vscode.workspace.workspaceFolders[0].uri.fsPath;
@@ -61,7 +65,7 @@ exports.run=async()=>{
   const command=await tools.execute({tool:'run_command',command:'node --version'});assert.equal(command.ok,true);assert.equal(command.exitCode,0);
   fs.writeFileSync(process.env.TVIJO_INSTALLER_ACTIVATION,JSON.stringify({version:ext.packageJSON.version,active:ext.isActive,guide,write:true,commandExit:command.exitCode}),{flag:'wx'});
 };
-''')
+''', encoding='utf-8')
 user = work / 'user'; (user / 'User').mkdir(parents=True)
 (user / 'User/settings.json').write_text(json.dumps({'security.workspace.trust.enabled':False,'telemetry.telemetryLevel':'off','extensions.autoUpdate':False,'extensions.autoCheckUpdates':False,'tvijo.orchestration.enabled':False,'tvijo.apiBase':'http://127.0.0.1:9/api/dshrem/v1'}))
 activation = work / 'activation.json'

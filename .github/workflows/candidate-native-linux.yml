@@ -1,4 +1,4 @@
-name: Candidate 1.140.07215 - Linux
+name: Candidate 1.140.07217 - Linux
 
 # Tvijo Code: VSCodium's stable Linux pipeline trimmed to x64 deb/rpm/tar.gz.
 # No AppImage, snap, AUR, REH or package repos yet. Manual dispatch only.
@@ -9,7 +9,7 @@ on:
 env:
   ACTIONS_ALLOW_USE_UNSECURE_NODE_VERSION: true
   APP_NAME: TvijoCode
-  RELEASE_VERSION: "1.140.07215"
+  RELEASE_VERSION: "1.140.07217"
   ASSETS_REPOSITORY: ${{ github.repository }}
   BINARY_NAME: tvijocode
   DISABLE_UPDATE: "yes"
@@ -47,6 +47,15 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CHECK_ALL: yes
         run: ./check_tags.sh
+
+      - name: Reproduce the RemDesk VSIX outside the older packaging container
+        run: python3 tvijo/prepare_candidate.py
+      - name: Retain the immutable extension input
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: remdesk-vsix
+          path: ${{ env.TVIJO_CANDIDATE_VSIX }}
+          retention-days: 7
 
   compile:
     needs:
@@ -189,6 +198,13 @@ jobs:
         run: ./build/linux/package_bin.sh
         if: env.SHOULD_BUILD == 'yes'
 
+      - name: Download the VSIX from this run
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: remdesk-vsix
+          path: ${{ runner.temp }}/extension-input
+      - name: Verify the VSIX against the lock before embedding
+        run: python3 tvijo/prepare_candidate.py --from-artifact
       - name: Embed Tvijo extensions
         run: ./tvijo/embed_extensions.sh "VSCode-linux-${VSCODE_ARCH}"
         if: env.SHOULD_BUILD == 'yes'
@@ -234,6 +250,8 @@ jobs:
           path: assets
       - name: Install virtual display
         run: sudo apt-get update -y && sudo apt-get install -y xvfb
+      - name: Reproduce and verify the RemDesk VSIX
+        run: python3 tvijo/prepare_candidate.py
       - name: Test exact Linux desktop tar
         env:
           TVIJO_SOURCE_SHA: ${{ github.sha }}

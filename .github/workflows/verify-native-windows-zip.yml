@@ -1,4 +1,4 @@
-name: Verify retained 1.140.07215 Windows ZIP
+name: Verify retained 1.140.07217 Windows ZIP
 
 on:
   workflow_dispatch: {}
@@ -11,10 +11,11 @@ jobs:
   verify:
     runs-on: windows-2022
     env:
-      RELEASE_VERSION: '1.140.07215'
-      TVIJO_SOURCE_SHA: '6495423a8ca97724e9f447883947d9361430b207'
-      TVIJO_BUILD_RUN: '40859929335'
+      RELEASE_VERSION: '1.140.07217'
+      TVIJO_SOURCE_SHA: '1d46519d8f803b4318fe50aa7f3742d8f901fa21'
+      TVIJO_BUILD_RUN: '50506341854'
       PYTHONUTF8: '1'
+      SHOULD_DEPLOY: 'no'
     defaults:
       run:
         shell: bash
@@ -45,6 +46,7 @@ jobs:
           steps={x['name']:x['conclusion'] for x in matching[0]['steps']}
           for name in ['Build','Embed Tvijo extensions','Prepare assets','Upload installers']:assert steps.get(name)=='success',(name,steps.get(name))
           artifacts=api('artifacts')['artifacts'];matches=[x for x in artifacts if x['name']=='tvijocode-x64' and not x['expired']];assert len(matches)==1
+          assert matches[0]['id']==17317743214 and matches[0]['digest']=='sha256:ceea6a47db501d3ef8972db71342a677b58a8a7bb966080aa61ceaaed5e91046'
           out={'builder_run':int(run),'builder_source':data['head_sha'],'builder_job':matching[0]['id'],'artifact_id':matches[0]['id'],'steps':{x:steps[x] for x in ['Build','Embed Tvijo extensions','Prepare assets','Upload installers']}}
           pathlib.Path(os.environ['RUNNER_TEMP'],'tvijo-zip-provenance.json').write_text(json.dumps(out,indent=2))
           print(json.dumps(out))
@@ -52,9 +54,11 @@ jobs:
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
         with:
           name: tvijocode-x64
-          run-id: 40859929335
+          run-id: 50506341854
           github-token: ${{ secrets.GITHUB_TOKEN }}
           path: assets
+      - name: Reproduce the pinned VSIX for byte comparison
+        run: python3 tvijo/prepare_candidate.py
       - name: Test exact retained ZIP
         run: python3 tvijo/smoke_windows_zip.py
       - name: Retain ZIP evidence

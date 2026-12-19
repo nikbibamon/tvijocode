@@ -1,4 +1,4 @@
-name: Candidate 1.140.07215 - Windows
+name: Candidate 1.140.07217 - Windows
 
 # Tvijo Code test phase: Windows x64 only, one job, manual dispatch.
 #
@@ -18,7 +18,7 @@ concurrency:
 
 env:
   APP_NAME: TvijoCode
-  RELEASE_VERSION: "1.140.07215"
+  RELEASE_VERSION: "1.140.07217"
   ASSETS_REPOSITORY: ${{ github.repository }}
   BINARY_NAME: tvijocode
   DISABLE_MSI: "yes"
@@ -34,6 +34,7 @@ env:
   # check_tags.sh compares against the latest release and aborts when it is not
   # a VS Code version (ours can be ext-*). "no" = always build, skip asset dedup.
   SHOULD_DEPLOY: "no"
+  PYTHONUTF8: '1'
   VSCODE_ARCH: x64
   VSCODE_QUALITY: stable
   # Existing releases and failed draft artifacts are retained for reconciliation.
@@ -116,6 +117,8 @@ jobs:
         run: ./build.sh
         if: env.SHOULD_BUILD == 'yes'
 
+      - name: Reproduce and verify the RemDesk VSIX
+        run: python3 tvijo/prepare_candidate.py
       - name: Embed Tvijo extensions
         run: ./tvijo/embed_extensions.sh "VSCode-win32-${VSCODE_ARCH}"
         if: env.SHOULD_BUILD == 'yes'

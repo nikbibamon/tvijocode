@@ -13,6 +13,10 @@ set -euo pipefail
 APP_DIR="${1:?usage: embed_extensions.sh <VSCode-platform-arch dir>}"
 LOCK="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )/extensions.lock.json"
 
+if [[ "${SHOULD_DEPLOY:-}" == no && -n "${TVIJO_CANDIDATE_LOCK:-}" ]]; then
+  LOCK="${TVIJO_CANDIDATE_LOCK}"
+fi
+
 EXT_ROOT="$( find "${APP_DIR}" -maxdepth 6 -type d -ipath '*/resources/app/extensions' | head -1 )"
 if [[ -z "${EXT_ROOT}" ]]; then
   echo "no resources/app/extensions under ${APP_DIR}" >&2
@@ -52,9 +56,26 @@ for (( i = 0; i < COUNT; i++ )); do
     exit 1
   fi
 
-  # MSYS2 unzip enables WILD_STOP_AT_DIR: one * drops lib/ and media/.
-  # Two stars match nested files on MSYS2 as well as ordinary Unix unzip.
-  unzip -q "${WORK}/${DIR}.vsix" 'extension/**' -d "${WORK}/${DIR}"
+  # Some Windows runners no longer include Info-ZIP. Use the same Python
+  # toolchain as the file manifest check and preserve nested lib/media paths.
+  python3 - "${WORK}/${DIR}.vsix" "${WORK}/${DIR}" <<'PY_EXTRACT'
+from pathlib import Path
+import sys, zipfile
+
+root = Path(sys.argv[2])
+root.mkdir()
+with zipfile.ZipFile(sys.argv[1]) as source:
+    for member in source.infolist():
+        if not member.filename.startswith('extension/') or member.is_dir():
+            continue
+        parts = member.filename.split('/')
+        if any(part in ('', '.', '..') or ':' in part or chr(92) in part for part in parts):
+            raise SystemExit('Invalid extension member path')
+        destination = root.joinpath(*parts)
+        destination.parent.mkdir(exist_ok=True, parents=True)
+        with destination.open('xb') as target:
+            target.write(source.read(member))
+PY_EXTRACT
   if [[ -e "${EXT_ROOT}/${DIR}" ]]; then
     echo "Refusing to replace existing ${EXT_ROOT}/${DIR}; preserve and reconcile" >&2
     exit 1
