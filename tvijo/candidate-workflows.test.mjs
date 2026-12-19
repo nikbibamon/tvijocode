@@ -30,3 +30,15 @@ test('each proposed platform tests its own final artifact',()=>{
  assert.equal((linux.match(/name: remdesk-vsix/g)||[]).length,2);
  assert.match(linux,/prepare_candidate\.py --from-artifact/);
 });
+
+test('both Windows acceptance probes compile before running on a native host', async () => {
+ const { Script } = await import('node:vm');
+ for(const kind of ['zip', 'installer']){
+  const code=readFileSync('tvijo/smoke_windows_'+kind+'.py','utf8');
+  const probe=code.match(/'test\.js'\).write_text\(r'''([\s\S]+?)''', encoding='utf-8'\)/);
+  assert.ok(probe,kind);
+  assert.match(probe[1],/tvijo\.serverSessions/);
+  assert.match(probe[1],/tvijo\.remdeskInbox/);
+  new Script(probe[1]);
+ }
+});

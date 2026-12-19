@@ -54,7 +54,6 @@ exports.run=async()=>{
   assert.equal(ext.packageJSON.version,process.env.TVIJO_EXPECTED_EXTENSION);await ext.activate();assert.equal(ext.isActive,true);
   const commands=await vscode.commands.getCommands(true);assert.ok(commands.includes('tvijo.openLearningGuide'));
   await vscode.commands.executeCommand('tvijo.openLearningGuide');
-  const commands = await vscode.commands.getCommands(true);
   for (const id of ['tvijo.serverSessions', 'tvijo.remdeskInbox']) assert.ok(commands.includes(id), id);
   let guide=false;for(let i=0;i<30&&!guide;i++){guide=vscode.window.tabGroups.all.flatMap(g=>g.tabs).some(t=>t.input instanceof vscode.TabInputWebview&&['Tvijo · Learning guide','Tvijo · Учебник'].includes(t.label));if(!guide)await new Promise(r=>setTimeout(r,100));}
   assert.ok(guide,'offline guide opened');
