@@ -42,6 +42,10 @@ def build(pin, work):
     vsix = work / "candidate.vsix"
     subprocess.run([sys.executable, "-IB", str(packager), "--output", str(vsix)],
                    check=True, cwd=repo, timeout=180)
+    return vsix
+
+
+def write_lock(vsix, pin, work):
     check_digest(vsix, pin["sha256"])
     lock = work / "extensions.lock.json"
     with lock.open("x", encoding="utf-8") as out:
@@ -54,6 +58,15 @@ if __name__ == "__main__":
         raise SystemExit("Candidate jobs only")
     pin = json.loads(Path(__file__).with_name("candidate-extension.json").read_text(encoding="utf-8"))
     work = Path(tempfile.mkdtemp(dir=os.environ["RUNNER_TEMP"])).resolve()
-    lock = build(pin, work)
+    # The Linux packaging container ships Python 3.8. Build the VSIX in the
+    # upstream job with current Python and recheck the same bytes in this job.
+    if len(sys.argv) == 1:
+        vsix = build(pin, work)
+    elif sys.argv[1:] == ["--from-artifact"]:
+        vsix = Path(os.environ["RUNNER_TEMP"]).resolve() / "extension-input" / "candidate.vsix"
+    else:
+        raise SystemExit("Expected no arguments or --from-artifact")
+    lock = write_lock(vsix, pin, work)
     with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as out:
+        print("TVIJO_CANDIDATE_VSIX=" + vsix.as_posix(), file=out)
         print("TVIJO_CANDIDATE_LOCK=" + lock.as_posix(), file=out)

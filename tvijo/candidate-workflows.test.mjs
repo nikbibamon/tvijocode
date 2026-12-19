@@ -26,5 +26,7 @@ test('each proposed platform tests its own final artifact',()=>{
  assert.equal(extension.version,'0.10.48');
  assert.equal(extension.sha256,'25e0340700f28fd4a99d6727352a240e18952b548445d34848039e0ec59837fe');
  assert.equal(extension.commit,'1c47cc97dcb40cc0cfb1f1d0b58b436f3dc91cca');
- assert.equal((linux.match(/python3 tvijo\/prepare_candidate\.py/g)||[]).length,2);
+ assert.equal((linux.match(/python3 tvijo\/prepare_candidate\.py/g)||[]).length,3);
+ assert.equal((linux.match(/name: remdesk-vsix/g)||[]).length,2);
+ assert.match(linux,/prepare_candidate\.py --from-artifact/);
 });

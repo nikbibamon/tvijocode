@@ -48,6 +48,15 @@ jobs:
           CHECK_ALL: yes
         run: ./check_tags.sh
 
+      - name: Reproduce the RemDesk VSIX outside the older packaging container
+        run: python3 tvijo/prepare_candidate.py
+      - name: Retain the immutable extension input
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: remdesk-vsix
+          path: ${{ env.TVIJO_CANDIDATE_VSIX }}
+          retention-days: 7
+
   compile:
     needs:
       - check
@@ -189,8 +198,13 @@ jobs:
         run: ./build/linux/package_bin.sh
         if: env.SHOULD_BUILD == 'yes'
 
-      - name: Reproduce and verify the RemDesk VSIX
-        run: python3 tvijo/prepare_candidate.py
+      - name: Download the VSIX from this run
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: remdesk-vsix
+          path: ${{ runner.temp }}/extension-input
+      - name: Verify the VSIX against the lock before embedding
+        run: python3 tvijo/prepare_candidate.py --from-artifact
       - name: Embed Tvijo extensions
         run: ./tvijo/embed_extensions.sh "VSCode-linux-${VSCODE_ARCH}"
         if: env.SHOULD_BUILD == 'yes'
