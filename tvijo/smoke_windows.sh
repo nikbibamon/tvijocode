@@ -27,7 +27,11 @@ if grep -qiE 'vortex\.data\.microsoft\.com|dc\.services\.visualstudio\.com|mobil
   fail "Microsoft telemetry endpoint in product.json"
 fi
 
-mapfile -t ENTRIES < <( jq -c '.[]' "${TVIJO_DIR}/extensions.lock.json" )
+LOCK="${TVIJO_DIR}/extensions.lock.json"
+if [[ "${SHOULD_DEPLOY:-}" == no && -n "${TVIJO_CANDIDATE_LOCK:-}" ]]; then
+  LOCK="${TVIJO_CANDIDATE_LOCK}"
+fi
+mapfile -t ENTRIES < <( jq -c '.[]' "$LOCK" )
 for ENTRY in "${ENTRIES[@]}"; do
   EXT_DIR="$( jq -r '.dir' <<< "${ENTRY}" )"
   WANT="$( jq -r '.version' <<< "${ENTRY}" )"
@@ -48,7 +52,7 @@ echo "SMOKE OK: ${ZIP}"
 # Compare every runtime file to the exact pinned VSIX, then activate Tvijo in a
 # fresh native extension host. No account, model request or provider key is used.
 export TVIJO_SMOKE_APP="$( cygpath -w "${DIR}" )"
-export TVIJO_SMOKE_LOCK="$( cygpath -w "${TVIJO_DIR}/extensions.lock.json" )"
+export TVIJO_SMOKE_LOCK="$( cygpath -w "$LOCK" )"
 export TVIJO_SMOKE_VERSION_OUT="${VERSION_OUT}"
 python3 - <<'PY_SMOKE'
 from pathlib import Path

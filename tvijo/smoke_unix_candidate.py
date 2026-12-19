@@ -44,7 +44,10 @@ else:
     binary=unpacked/'tvijocode';launcher=unpacked/'bin/tvijocode';extension=unpacked/'resources/app/extensions/tvijo-dshrem'
     trust={'note':'Linux desktop tar; system package lifecycle is a separate check.'}
 assert binary.is_file() and launcher.is_file() and extension.is_dir()
-lock=next(x for x in json.loads(Path('tvijo/extensions.lock.json').read_text()) if x['id']=='tvijo.tvijo-dshrem')
+lock_path = Path('tvijo/extensions.lock.json')
+if os.environ.get('SHOULD_DEPLOY') == 'no' and os.environ.get('TVIJO_CANDIDATE_LOCK'):
+    lock_path = Path(os.environ['TVIJO_CANDIDATE_LOCK'])
+lock=next(x for x in json.loads(lock_path.read_text()) if x['id']=='tvijo.tvijo-dshrem')
 vsix=work/'pinned.vsix'
 with urllib.request.urlopen(lock['url'],timeout=60) as response,vsix.open('xb') as dest:
     while chunk:=response.read(1024*1024):dest.write(chunk)

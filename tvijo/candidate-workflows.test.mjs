@@ -7,7 +7,8 @@ test('native candidates are manual, pin one version and source, and cannot publi
  for(const file of files){
   const text=readFileSync(file,'utf8');
   assert.match(text,/workflow_dispatch:\s*\{\}/,file);
-  assert.match(text,/RELEASE_VERSION:\s*"1\.140\.07215"/,file);
+  assert.match(text,/RELEASE_VERSION:\s*"1\.140\.07217"/,file);
+  assert.match(text,/python3 tvijo\/prepare_candidate\.py/,file);
   assert.match(text,/github\.sha/,file);
   assert.doesNotMatch(text,/contents:\s*write/,file);
   assert.doesNotMatch(text,/run:\s*\.\/release\.sh\s*$/m,file);
@@ -20,9 +21,10 @@ test('each proposed platform tests its own final artifact',()=>{
  assert.match(mac,/smoke_unix_candidate\.py macos/);
  assert.match(linux,/smoke_unix_candidate\.py linux/);
  assert.match(linux,/xvfb-run/);
- const lock=JSON.parse(readFileSync('tvijo/extensions.lock.json','utf8'));
- const extension=lock.find(x=>x.id==='tvijo.tvijo-dshrem');
- assert.equal(extension.version,'0.10.25');
- assert.equal(extension.sha256,'453d1fa8d6753de5009fdaec2d6d956b80aac678a4cff670b3d124d9d2a355ba');
- assert.match(extension.url,/tvijo-v0\.10\.25\/tvijo-dshrem-0\.10\.25\.vsix$/);
+ const extension=JSON.parse(readFileSync('tvijo/candidate-extension.json','utf8'));
+ assert.equal(extension.id,'tvijo.tvijo-dshrem');
+ assert.equal(extension.version,'0.10.48');
+ assert.equal(extension.sha256,'25e0340700f28fd4a99d6727352a240e18952b548445d34848039e0ec59837fe');
+ assert.equal(extension.commit,'1c47cc97dcb40cc0cfb1f1d0b58b436f3dc91cca');
+ assert.equal((linux.match(/python3 tvijo\/prepare_candidate\.py/g)||[]).length,2);
 });

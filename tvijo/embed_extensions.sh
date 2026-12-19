@@ -13,6 +13,10 @@ set -euo pipefail
 APP_DIR="${1:?usage: embed_extensions.sh <VSCode-platform-arch dir>}"
 LOCK="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )/extensions.lock.json"
 
+if [[ "${SHOULD_DEPLOY:-}" == no && -n "${TVIJO_CANDIDATE_LOCK:-}" ]]; then
+  LOCK="${TVIJO_CANDIDATE_LOCK}"
+fi
+
 EXT_ROOT="$( find "${APP_DIR}" -maxdepth 6 -type d -ipath '*/resources/app/extensions' | head -1 )"
 if [[ -z "${EXT_ROOT}" ]]; then
   echo "no resources/app/extensions under ${APP_DIR}" >&2

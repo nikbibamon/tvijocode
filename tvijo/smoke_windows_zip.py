@@ -13,7 +13,10 @@ version = os.environ['RELEASE_VERSION']
 artifact = Path('assets') / ('TvijoCode-win32-x64-' + version + '.zip')
 assert artifact.is_file(), 'Expected exact portable ZIP'
 artifact_sha_before=hashlib.sha256(artifact.read_bytes()).hexdigest()
-lock = next(x for x in json.loads(Path('tvijo/extensions.lock.json').read_text()) if x['id'] == 'tvijo.tvijo-dshrem')
+lock_path = Path('tvijo/extensions.lock.json')
+if os.environ.get('SHOULD_DEPLOY') == 'no' and os.environ.get('TVIJO_CANDIDATE_LOCK'):
+    lock_path = Path(os.environ['TVIJO_CANDIDATE_LOCK'])
+lock = next(x for x in json.loads(lock_path.read_text()) if x['id'] == 'tvijo.tvijo-dshrem')
 work = Path(tempfile.mkdtemp(prefix='tvijo-exe-smoke-', dir=os.environ['RUNNER_TEMP']))
 with Path(os.environ['GITHUB_ENV']).open('a') as f:
     f.write('TVIJO_ZIP_SMOKE_WORK=' + str(work) + '\n')
